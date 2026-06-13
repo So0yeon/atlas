@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>프로젝트 아틀라스 · 무인도 생존 경매</title>
+<style>
+/* ============================================================
+   PROJECT ATLAS — 디자인 토큰
+   콘셉트: 심해 항해 일지 + 양피지 카드게임 + 황동 계기판
+   ============================================================ */
+:root{
+  --ocean-900:#04121a;
+  --ocean-800:#081e29;
+  --ocean-700:#0e2b3a;
+  --ocean-600:#16394c;
+  --ocean-500:#1f4f66;
+  --brass:#e8a13a;
+  --brass-light:#f6c873;
+  --brass-deep:#b7791f;
+  --parch:#f1e7cf;
+  --parch-2:#e2d2ac;
+  --parch-line:#c9b483;
+  --ink:#2b2114;
+  --ink-soft:#5a4a30;
+  --coral:#e3573d;
+  --coral-deep:#b53a26;
+  --teal:#46c2cf;
+  --rescue:#54d699;
+  --rescue-deep:#1f9d6a;
+  --mist:#9fb6c0;
+  --mist-dim:#6c8893;
+  --shadow:rgba(0,0,0,.45);
+  --display:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+  --body:'Pretendard','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:var(--body);
+  color:var(--parch);
+  background:
+    radial-gradient(1200px 700px at 70% -10%, rgba(232,161,58,.10), transparent 60%),
+    radial-gradient(900px 600px at 10% 110%, rgba(70,194,207,.10), transparent 55%),
+    linear-gradient(160deg,var(--ocean-900),var(--ocean-800) 55%,#03101a);
+  background-attachment:fixed;
+  min-height:100vh;
+  overflow-x:hidden;
+  position:relative;
+}
+/* 미세한 항해도 격자 */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.05;
+  background-image:linear-gradient(var(--brass-light) 1px,transparent 1px),
+                   linear-gradient(90deg,var(--brass-light) 1px,transparent 1px);
+  background-size:64px 64px;
+}
+.app{position:relative;z-index:1;min-height:100vh;display:flex;flex-direction:column}
+
+/* ===== 공통 타이포 ===== */
+.eyebrow{font-size:clamp(12px,1.1vw,15px);letter-spacing:.42em;text-transform:uppercase;
+  color:var(--brass);font-weight:800}
+.coord{font-variant-numeric:tabular-nums;letter-spacing:.18em;color:var(--mist-dim);font-size:13px}
+
+/* ===== 버튼 ===== */
+.btn{font-family:var(--display);font-weight:800;border:none;cursor:pointer;
+  border-radius:16px;transition:transform .12s ease, box-shadow .2s, filter .2s;
+  display:inline-flex;align-items:center;justify-content:center;gap:.5em;line-height:1.1}
+.btn:active{transform:translateY(2px) scale(.99)}
+.btn:focus-visible{outline:3px solid var(--brass-light);outline-offset:3px}
+.btn-xl{font-size:clamp(20px,2.6vw,34px);padding:.7em 1.3em;letter-spacing:.02em}
+.btn-lg{font-size:clamp(17px,1.6vw,22px);padding:.65em 1.1em}
+.btn-md{font-size:clamp(15px,1.2vw,18px);padding:.55em .9em}
+.btn-brass{background:linear-gradient(180deg,var(--brass-light),var(--brass) 60%,var(--brass-deep));
+  color:#3a2606;box-shadow:0 8px 0 var(--brass-deep),0 14px 24px var(--shadow)}
+.btn-brass:active{box-shadow:0 4px 0 var(--brass-deep),0 8px 16px var(--shadow)}
+.btn-ghost{background:rgba(255,255,255,.06);color:var(--parch);border:2px solid rgba(241,231,207,.25)}
+.btn-ghost:hover{background:rgba(255,255,255,.12)}
+.btn-coral{background:linear-gradient(180deg,#f06a52,var(--coral) 60%,var(--coral-deep));
+  color:#fff;box-shadow:0 8px 0 var(--coral-deep),0 14px 24px var(--shadow)}
+.btn-coral:active{box-shadow:0 4px 0 var(--coral-deep)}
+.btn-teal{background:linear-gradient(180deg,#6fdbe6,var(--teal) 60%,#2a8e99);
+  color:#05303a;box-shadow:0 8px 0 #2a8e99}
+.btn-rescue{background:linear-gradient(180deg,#7ce6b4,var(--rescue) 60%,var(--rescue-deep));
+  color:#063a26;box-shadow:0 8px 0 var(--rescue-deep)}
+.btn:disabled{filter:grayscale(.7) brightness(.7);cursor:not-allowed;box-shadow:none}
+
+/* ===== 화면 컨테이너 ===== */
+.screen{flex:1;display:none;flex-direction:column;animation:fadeUp .5s ease}
+.screen.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.wrap{width:min(1400px,94vw);margin:0 auto;padding:clamp(16px,2vw,28px)}
+
+/* ============================================================
+   설정 화면
+   ============================================================ */
+.hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;padding:clamp(24px,4vh,60px) 4vw;position:relative}
+.compass{width:clamp(90px,12vw,150px);height:clamp(90px,12vw,150px);margin-bottom:18px;
+  filter:drop-shadow(0 10px 24px rgba(0,0,0,.5));animation:spin 60s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero h1{font-family:var(--display);font-weight:900;line-height:.98;
+  font-size:clamp(40px,8vw,104px);letter-spacing:-.01em;
+  background:linear-gradient(180deg,#fff,var(--brass-light) 55%,var(--brass));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  text-shadow:0 2px 0 rgba(0,0,0,.1)}
+.hero .sub{font-size:clamp(16px,2vw,26px);color:var(--mist);margin-top:10px;font-weight:600;letter-spacing:.04em}
+.hero .lore{max-width:760px;margin:26px auto 0;font-size:clamp(15px,1.5vw,20px);
+  line-height:1.7;color:var(--parch-2);
+  background:linear-gradient(180deg,rgba(241,231,207,.06),rgba(241,231,207,.02));
+  border:1px solid rgba(241,231,207,.14);border-left:5px solid var(--brass);
+  border-radius:14px;padding:20px 24px;text-align:left}
+.hero .lore b{color:var(--brass-light)}
+
+.setup-card{width:min(900px,94vw);margin:30px auto 0;
+  background:linear-gradient(180deg,rgba(255,255,255,.06),rgba(255,255,255,.02));
+  border:1px solid rgba(241,231,207,.16);border-radius:22px;
+  padding:clamp(18px,2.4vw,32px);box-shadow:0 22px 60px var(--shadow)}
+.setup-card h2{font-size:clamp(20px,2.2vw,28px);margin-bottom:6px;display:flex;align-items:center;gap:10px}
+.setup-card .hint{color:var(--mist-dim);font-size:14px;margin-bottom:22px}
+.field{margin-bottom:22px}
+.field>label{display:block;font-weight:800;font-size:clamp(15px,1.4vw,19px);margin-bottom:10px;color:var(--parch)}
+.field>label .em{color:var(--brass-light);font-weight:900}
+.seg{display:flex;flex-wrap:wrap;gap:10px}
+.seg button{font-family:var(--display);font-weight:800;font-size:clamp(16px,1.6vw,20px);
+  padding:.5em 1.05em;border-radius:13px;border:2px solid rgba(241,231,207,.22);
+  background:rgba(255,255,255,.04);color:var(--parch);cursor:pointer;transition:.15s;min-width:64px}
+.seg button:hover{border-color:var(--brass)}
+.seg button.on{background:linear-gradient(180deg,var(--brass-light),var(--brass));
+  color:#3a2606;border-color:var(--brass-light);box-shadow:0 6px 16px rgba(232,161,58,.35)}
+.group-names{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:6px}
+.gn-row{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.22);
+  border:1px solid rgba(241,231,207,.12);border-radius:12px;padding:8px 10px}
+.gn-row .dot{width:18px;height:18px;border-radius:50%;flex:none}
+.gn-row .emo{font-size:22px}
+.gn-row input{flex:1;background:transparent;border:none;color:var(--parch);
+  font-family:var(--display);font-weight:800;font-size:16px;min-width:0}
+.gn-row input:focus{outline:none}
+.setup-go{text-align:center;margin-top:8px}
+
+/* ============================================================
+   상단 상태바 (경매/시뮬 공통)
+   ============================================================ */
+.topbar{position:sticky;top:0;z-index:40;
+  background:linear-gradient(180deg,rgba(4,18,26,.96),rgba(4,18,26,.86));
+  backdrop-filter:blur(8px);border-bottom:1px solid rgba(232,161,58,.25);
+  box-shadow:0 6px 24px var(--shadow)}
+.topbar-inner{width:min(1500px,97vw);margin:0 auto;padding:10px clamp(12px,2vw,22px);
+  display:flex;align-items:center;gap:clamp(10px,1.6vw,22px);flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:900;
+  font-size:clamp(15px,1.5vw,20px);white-space:nowrap}
+.brand .mk{width:30px;height:30px;flex:none}
+.stage-pill{font-weight:800;font-size:clamp(12px,1.1vw,15px);color:var(--ocean-900);
+  background:var(--brass);padding:5px 12px;border-radius:999px;white-space:nowrap}
+.coins-strip{display:flex;gap:8px;flex-wrap:wrap;flex:1;justify-content:flex-end}
+.coin-chip{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.05);
+  border:1px solid rgba(241,231,207,.16);border-radius:999px;padding:5px 12px 5px 8px;
+  font-weight:800;font-size:clamp(13px,1.25vw,17px);white-space:nowrap;cursor:pointer;transition:.15s}
+.coin-chip:hover{background:rgba(255,255,255,.1)}
+.coin-chip .dot{width:14px;height:14px;border-radius:50%}
+.coin-chip .emo{font-size:18px}
+.coin-chip .coins{color:var(--brass-light);font-variant-numeric:tabular-nums}
+.coin-chip .coins .ic{color:var(--brass)}
+.coin-chip .cnt{color:var(--mist);font-size:.82em}
+
+/* 모둠 인벤토리 팝오버 */
+.inv-pop{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+  background:rgba(2,10,16,.72);backdrop-filter:blur(4px);padding:4vh 4vw}
+.inv-pop.show{display:flex;animation:fadeUp .25s ease}
+.inv-card{width:min(640px,94vw);max-height:88vh;overflow:auto;
+  background:linear-gradient(180deg,var(--ocean-700),var(--ocean-800));
+  border:1px solid rgba(232,161,58,.35);border-radius:22px;padding:24px;box-shadow:0 30px 80px #000}
+.inv-card h3{font-size:clamp(20px,2.4vw,30px);display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.inv-card .meta{color:var(--mist);font-weight:700;margin-bottom:18px}
+.inv-list{display:flex;flex-direction:column;gap:10px}
+.inv-item{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.04);
+  border:1px solid rgba(241,231,207,.12);border-radius:14px;padding:12px 14px}
+.inv-item .ii{font-size:30px;flex:none}
+.inv-item .it{font-weight:800;font-size:clamp(15px,1.5vw,19px)}
+.inv-item .id{font-size:13px;color:var(--mist);margin-top:2px;line-height:1.4}
+.inv-item .tag{font-size:11px;font-weight:800;color:var(--ocean-900);background:var(--parch-2);
+  padding:2px 8px;border-radius:999px;margin-left:auto;flex:none}
+.inv-empty{color:var(--mist-dim);text-align:center;padding:24px;font-weight:700}
+
+/* ============================================================
+   경매 화면
+   ============================================================ */
+.auc-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+.auc-head .round{font-family:var(--display);font-weight:900;font-size:clamp(26px,4vw,52px);line-height:1}
+.auc-head .round small{display:block;font-size:.4em;color:var(--brass);letter-spacing:.3em;
+  text-transform:uppercase;margin-bottom:6px}
+.auc-head .remain{text-align:right;color:var(--mist);font-weight:700;font-size:clamp(14px,1.4vw,18px)}
+.auc-head .remain b{color:var(--brass-light);font-size:1.6em;display:block}
+
+.auc-stage{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(16px,2vw,28px);align-items:start}
+@media(max-width:900px){.auc-stage{grid-template-columns:1fr}}
+
+/* 양피지 미스터리 카드 */
+.mystery{perspective:1600px}
+.mcard{position:relative;width:100%;aspect-ratio:5/6;transform-style:preserve-3d;
+  transition:transform .8s cubic-bezier(.6,.05,.2,1)}
+.mcard.flipped{transform:rotateY(180deg)}
+.mface{position:absolute;inset:0;backface-visibility:hidden;border-radius:24px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:6%;text-align:center;overflow:hidden}
+.mface.front{
+  background:
+    radial-gradient(140% 100% at 50% 0%, rgba(232,161,58,.16), transparent 60%),
+    linear-gradient(160deg,#13313f,#0a2230 70%);
+  border:3px solid var(--brass);
+  box-shadow:inset 0 0 60px rgba(0,0,0,.5),0 26px 60px var(--shadow)}
+.mface.front::after{content:"";position:absolute;inset:14px;border:2px dashed rgba(232,161,58,.35);border-radius:16px}
+.mface.back{transform:rotateY(180deg);
+  background:
+    radial-gradient(120% 90% at 50% 10%, #fbf3dd, var(--parch) 55%, var(--parch-2));
+  border:3px solid var(--brass-deep);color:var(--ink);
+  box-shadow:inset 0 0 50px rgba(150,110,40,.35),0 26px 60px var(--shadow)}
+.mface.back::before{content:"";position:absolute;inset:0;opacity:.5;
+  background:repeating-linear-gradient(45deg,transparent,transparent 22px,rgba(160,120,50,.06) 22px,rgba(160,120,50,.06) 24px)}
+.m-cat-emblem{font-size:clamp(60px,11vw,120px);filter:drop-shadow(0 6px 14px rgba(0,0,0,.5));z-index:1}
+.m-cat-label{margin-top:14px;font-family:var(--display);font-weight:900;
+  font-size:clamp(22px,3.2vw,40px);color:var(--brass-light);z-index:1}
+.m-cat-tag{margin-top:8px;color:var(--mist);font-weight:700;font-size:clamp(13px,1.4vw,18px);
+  letter-spacing:.06em;z-index:1}
+.m-cat-mark{position:absolute;top:18px;left:22px;font-size:13px;letter-spacing:.3em;
+  color:var(--brass);font-weight:800;z-index:1}
+/* 뒷면(공개) */
+.m-rev-icon{font-size:clamp(64px,12vw,130px);z-index:1;filter:drop-shadow(0 6px 12px rgba(120,90,30,.4))}
+.m-rev-name{font-family:var(--display);font-weight:900;font-size:clamp(24px,3.4vw,42px);
+  margin-top:10px;color:var(--ink);z-index:1;line-height:1.1}
+.m-rev-cat{margin-top:6px;font-weight:800;font-size:clamp(14px,1.5vw,18px);color:var(--brass-deep);z-index:1}
+.m-rev-desc{margin-top:14px;font-size:clamp(14px,1.5vw,19px);line-height:1.55;color:var(--ink-soft);
+  max-width:88%;z-index:1;font-weight:600}
+.m-rev-winner{margin-top:16px;z-index:1;font-weight:900;font-size:clamp(15px,1.7vw,21px);
+  padding:8px 18px;border-radius:999px;color:#fff}
+
+/* 우측 진행 패널 */
+.auc-panel{background:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.02));
+  border:1px solid rgba(241,231,207,.16);border-radius:22px;padding:clamp(16px,2vw,26px);
+  box-shadow:0 18px 50px var(--shadow);min-height:100%}
+
+/* 타이머 */
+.timer-box{text-align:center}
+.timer-num{font-family:var(--display);font-weight:900;font-variant-numeric:tabular-nums;
+  font-size:clamp(70px,15vw,170px);line-height:.9;letter-spacing:.02em;
+  color:var(--parch);text-shadow:0 6px 0 rgba(0,0,0,.25)}
+.timer-num.warn{color:var(--coral);animation:tpulse .5s ease infinite}
+@keyframes tpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.timer-label{color:var(--brass);font-weight:800;letter-spacing:.3em;text-transform:uppercase;
+  font-size:clamp(12px,1.2vw,15px);margin-bottom:6px}
+.timer-bar{height:14px;border-radius:999px;background:rgba(255,255,255,.08);overflow:hidden;margin:18px 0 24px;
+  border:1px solid rgba(241,231,207,.12)}
+.timer-fill{height:100%;width:100%;border-radius:999px;
+  background:linear-gradient(90deg,var(--teal),var(--brass-light),var(--brass));
+  transition:width 1s linear}
+.timer-fill.warn{background:linear-gradient(90deg,#f06a52,var(--coral))}
+.timer-actions{display:flex;flex-direction:column;gap:12px}
+.timer-actions .btn{width:100%}
+
+.bid-hint{background:rgba(70,194,207,.1);border:1px solid rgba(70,194,207,.3);
+  border-radius:14px;padding:14px 16px;color:var(--parch);font-weight:600;
+  font-size:clamp(13px,1.3vw,16px);line-height:1.5;margin-bottom:18px}
+.bid-hint b{color:var(--teal)}
+
+/* 낙찰 입력 */
+.resolve-title{font-family:var(--display);font-weight:900;font-size:clamp(20px,2.4vw,30px);
+  text-align:center;margin-bottom:4px}
+.resolve-sub{text-align:center;color:var(--mist);font-weight:700;margin-bottom:18px;font-size:clamp(13px,1.3vw,16px)}
+.bid-amount{text-align:center;background:rgba(0,0,0,.3);border:2px solid var(--brass);
+  border-radius:16px;padding:14px;margin-bottom:14px}
+.bid-amount .lbl{color:var(--brass);font-weight:800;letter-spacing:.2em;font-size:12px;text-transform:uppercase}
+.bid-amount .val{font-family:var(--display);font-weight:900;font-variant-numeric:tabular-nums;
+  font-size:clamp(40px,7vw,68px);line-height:1;color:var(--brass-light)}
+.bid-amount .val .ic{color:var(--brass);font-size:.6em}
+.chips{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}
+.chips .btn{width:100%}
+.award-q{font-weight:800;text-align:center;margin-bottom:10px;color:var(--parch);font-size:clamp(14px,1.4vw,18px)}
+.award-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.award-btn{font-family:var(--display);font-weight:900;cursor:pointer;border-radius:14px;
+  padding:14px 10px;border:2px solid transparent;color:#fff;transition:.15s;
+  display:flex;flex-direction:column;align-items:center;gap:4px;line-height:1.1}
+.award-btn .emo{font-size:26px}
+.award-btn .nm{font-size:clamp(13px,1.3vw,16px)}
+.award-btn .cc{font-size:11px;font-weight:700;opacity:.9;font-variant-numeric:tabular-nums}
+.award-btn:hover{transform:translateY(-3px);filter:brightness(1.1)}
+.award-btn:active{transform:translateY(0)}
+.award-btn.cantafford{filter:grayscale(.6) brightness(.7)}
+.special-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.special-row .btn{width:100%}
+
+.post-actions{display:flex;flex-direction:column;gap:12px;margin-top:8px}
+.post-actions .btn{width:100%}
+
+.warnline{color:var(--coral);font-weight:800;text-align:center;margin-bottom:10px;
+  min-height:22px;font-size:clamp(13px,1.3vw,16px)}
+
+/* ============================================================
+   시뮬레이션 화면
+   ============================================================ */
+.sim-intro{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:5vh 5vw}
+.sim-intro h2{font-family:var(--display);font-weight:900;font-size:clamp(32px,6vw,72px);
+  background:linear-gradient(180deg,#fff,var(--brass-light),var(--brass));
+  -webkit-background-clip:text;background-clip:text;color:transparent;line-height:1}
+.sim-intro p{max-width:680px;margin:22px auto;font-size:clamp(16px,1.8vw,22px);line-height:1.7;color:var(--parch-2)}
+.sim-intro .need{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin:18px 0 30px}
+.need-chip{background:rgba(255,255,255,.05);border:1px solid rgba(241,231,207,.18);border-radius:14px;
+  padding:14px 20px;font-weight:800;font-size:clamp(15px,1.6vw,20px);display:flex;align-items:center;gap:10px}
+
+.day-head{text-align:center;margin-bottom:8px}
+.day-head .daynum{font-family:var(--display);font-weight:900;font-size:clamp(18px,2vw,26px);
+  color:var(--brass);letter-spacing:.18em}
+.day-head .dayttl{font-family:var(--display);font-weight:900;font-size:clamp(30px,5vw,60px);line-height:1.05}
+.day-story{max-width:840px;margin:16px auto 0;font-size:clamp(16px,1.8vw,23px);line-height:1.7;
+  text-align:center;color:var(--parch-2);
+  background:linear-gradient(180deg,rgba(241,231,207,.06),transparent);
+  border:1px solid rgba(241,231,207,.14);border-radius:16px;padding:20px 24px}
+.day-emoji{font-size:clamp(54px,9vw,100px);text-align:center;margin:6px 0;
+  filter:drop-shadow(0 8px 18px rgba(0,0,0,.5))}
+.day-progress{display:flex;gap:8px;justify-content:center;margin:18px 0}
+.dp{width:clamp(34px,5vw,52px);height:8px;border-radius:999px;background:rgba(255,255,255,.12)}
+.dp.done{background:var(--brass)}
+.dp.cur{background:var(--brass-light);box-shadow:0 0 12px var(--brass)}
+
+.results-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin:22px 0}
+.res-card{border-radius:18px;padding:16px 18px;border:2px solid;position:relative;overflow:hidden;
+  animation:popIn .4s ease backwards}
+@keyframes popIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:none}}
+.res-card .rc-head{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:900;
+  font-size:clamp(16px,1.7vw,21px);margin-bottom:8px}
+.res-card .rc-head .emo{font-size:26px}
+.res-card .rc-badge{margin-left:auto;font-size:clamp(20px,2.6vw,30px)}
+.res-card .rc-text{font-size:clamp(14px,1.45vw,17px);line-height:1.5;font-weight:600}
+.res-good{background:linear-gradient(160deg,rgba(84,214,153,.16),rgba(84,214,153,.05));border-color:rgba(84,214,153,.5)}
+.res-great{background:linear-gradient(160deg,rgba(232,161,58,.2),rgba(232,161,58,.06));border-color:var(--brass)}
+.res-bad{background:linear-gradient(160deg,rgba(227,87,61,.18),rgba(227,87,61,.05));border-color:rgba(227,87,61,.5)}
+.res-card .rc-syn{margin-top:8px;font-size:12px;font-weight:800;color:var(--brass-light)}
+
+.sim-actions{display:flex;gap:14px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+
+/* ============================================================
+   엔딩 화면
+   ============================================================ */
+.ending-hero{text-align:center;padding:clamp(20px,4vh,44px) 4vw 10px}
+.ending-hero .eb{font-family:var(--display);font-weight:900;font-size:clamp(34px,7vw,84px);line-height:1;
+  background:linear-gradient(180deg,#fff,var(--brass-light),var(--brass));
+  -webkit-background-clip:text;background-clip:text;color:transparent}
+.ending-hero p{color:var(--mist);font-size:clamp(15px,1.6vw,20px);font-weight:600;margin-top:10px}
+
+.end-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:18px;margin:24px 0}
+.end-card{border-radius:22px;padding:22px;border:2px solid;position:relative;overflow:hidden;
+  box-shadow:0 18px 50px var(--shadow);animation:popIn .5s ease backwards}
+.end-card.rescue{background:linear-gradient(165deg,rgba(84,214,153,.18),rgba(8,30,41,.6));border-color:var(--rescue)}
+.end-card.survive{background:linear-gradient(165deg,rgba(232,161,58,.18),rgba(8,30,41,.6));border-color:var(--brass)}
+.end-card.missing{background:linear-gradient(165deg,rgba(120,140,150,.16),rgba(8,30,41,.7));border-color:var(--mist-dim)}
+.end-rank{position:absolute;top:14px;right:16px;font-family:var(--display);font-weight:900;
+  font-size:clamp(30px,4vw,52px);opacity:.25}
+.end-card .ec-grp{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:900;
+  font-size:clamp(20px,2.3vw,28px)}
+.end-card .ec-grp .emo{font-size:34px}
+.end-badge{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:900;
+  font-size:clamp(18px,2vw,26px);padding:8px 16px;border-radius:999px;margin:14px 0 10px}
+.end-badge.rescue{background:var(--rescue);color:#063a26}
+.end-badge.survive{background:var(--brass);color:#3a2606}
+.end-badge.missing{background:var(--mist-dim);color:#0a1820}
+.end-card .ec-story{font-size:clamp(14px,1.5vw,18px);line-height:1.6;font-weight:600;color:var(--parch)}
+.end-card .ec-missing{margin-top:12px;background:rgba(227,87,61,.18);border:1px solid rgba(227,87,61,.4);
+  border-radius:12px;padding:10px 14px;font-weight:800;color:#ffd7cf;font-size:clamp(13px,1.4vw,16px)}
+.end-card .ec-score{margin-top:14px;display:flex;align-items:center;justify-content:space-between;
+  border-top:1px dashed rgba(241,231,207,.25);padding-top:12px}
+.end-card .ec-score .lbl{color:var(--mist);font-weight:700;font-size:14px}
+.end-card .ec-score .val{font-family:var(--display);font-weight:900;font-size:clamp(26px,3vw,40px);color:var(--brass-light)}
+.end-card .ec-items{margin-top:12px;display:flex;flex-wrap:wrap;gap:6px}
+.end-card .ec-items .ei{font-size:13px;font-weight:700;background:rgba(255,255,255,.07);
+  border:1px solid rgba(241,231,207,.14);border-radius:999px;padding:4px 10px}
+.end-card .ec-syn{margin-top:10px;font-size:13px;font-weight:800;color:var(--brass-light);line-height:1.5}
+
+.end-actions{display:flex;gap:14px;justify-content:center;margin:10px 0 40px;flex-wrap:wrap}
+
+/* 트로피 라인 */
+.champ{text-align:center;margin:6px auto 24px;max-width:760px;
+  background:linear-gradient(180deg,rgba(232,161,58,.16),transparent);
+  border:1px solid var(--brass);border-radius:18px;padding:18px 22px}
+.champ .ct{font-family:var(--display);font-weight:900;font-size:clamp(20px,2.4vw,30px);color:var(--brass-light)}
+.champ .cs{color:var(--parch-2);margin-top:6px;font-weight:600}
+
+/* 사운드 토글 */
+.sound-toggle{background:rgba(255,255,255,.06);border:1px solid rgba(241,231,207,.2);
+  color:var(--parch);border-radius:999px;width:40px;height:40px;cursor:pointer;font-size:18px;flex:none}
+
+/* 컨페티 */
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:80;pointer-events:none;border-radius:2px}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg);opacity:.2}}
+
+/* 푸터 진행바 */
+.footnote{text-align:center;color:var(--mist-dim);font-size:12px;padding:14px;letter-spacing:.1em}
+
+@media(max-width:560px){
+  .chips{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== 설정 화면 ===================== -->
+  <section class="screen active" id="screen-setup">
+    <div class="hero">
+      <svg class="compass" viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" fill="none" stroke="#e8a13a" stroke-width="2"/>
+        <circle cx="50" cy="50" r="38" fill="none" stroke="#46c2cf" stroke-width="1" opacity=".5"/>
+        <polygon points="50,12 56,50 50,46 44,50" fill="#e3573d"/>
+        <polygon points="50,88 44,50 50,54 56,50" fill="#f1e7cf"/>
+        <circle cx="50" cy="50" r="4" fill="#e8a13a"/>
+        <text x="50" y="9" text-anchor="middle" fill="#f6c873" font-size="7" font-weight="bold">N</text>
+      </svg>
+      <div class="eyebrow">ATLAS EXPEDITION · 표류 작전 일지</div>
+      <h1>무인도 생존 경매</h1>
+      <div class="sub">전자칠판 하나로 진행하는 모둠 생존 전략 시뮬레이션</div>
+
+      <div class="lore">
+        탐사선 <b>아틀라스호</b>가 태평양 한가운데서 거대한 폭풍에 휩쓸렸습니다.
+        해도에도 없는 무인도에 표류한 여러분 <b>탐험대</b>는, 가라앉는 선박에서 단 몇 개의 보급 상자만을 건져냈습니다.
+        구조대는 아직 여러분의 위치를 모릅니다.<br><br>
+        상자의 내용물은 <b>봉인되어 있어</b> — 종류만 알 수 있을 뿐, 무엇이 들었는지는 손에 넣어야만 알 수 있습니다.
+        한정된 <b>보급 코인</b>으로 무엇을 차지할지, 그리고 무엇을 포기할지. 5일 뒤,
+        그 선택이 여러분을 <b>집으로</b> 데려갈지 결정합니다.
+      </div>
+
+      <div class="setup-card">
+        <h2>⚓ 탐험 준비</h2>
+        <div class="hint">교사용 설정 — 한 번만 정하면 됩니다. 수업 중에는 버튼만 누르세요.</div>
+
+        <div class="field">
+          <label>참가 <span class="em">모둠 수</span></label>
+          <div class="seg" id="seg-groups"></div>
+        </div>
+
+        <div class="field">
+          <label>모둠당 <span class="em">시작 코인</span></label>
+          <div class="seg" id="seg-coins"></div>
+        </div>
+
+        <div class="field">
+          <label>경매할 <span class="em">보급 상자 수</span> <span style="color:var(--mist-dim);font-weight:600;font-size:.8em">(= 경매 라운드 수)</span></label>
+          <div class="seg" id="seg-items"></div>
+        </div>
+
+        <div class="field">
+          <label>모둠 <span class="em">토의 시간</span></label>
+          <div class="seg" id="seg-timer"></div>
+        </div>
+
+        <div class="field">
+          <label>탐험대 이름 <span style="color:var(--mist-dim);font-weight:600;font-size:.8em">(원하면 수정하세요)</span></label>
+          <div class="group-names" id="group-names"></div>
+        </div>
+
+        <div class="setup-go">
+          <button class="btn btn-brass btn-xl" id="btn-start-game">🚀 탐험 시작</button>
+        </div>
+      </div>
+      <div class="footnote">서버·인터넷·로그인 없이 작동합니다 · 진행 상황은 이 브라우저에 자동 저장됩니다</div>
+    </div>
+  </section>
+
+  <!-- ===================== 경매 화면 ===================== -->
+  <section class="screen" id="screen-auction">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><svg class="mk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#e8a13a" stroke-width="6"/><polygon points="50,18 58,50 50,44 42,50" fill="#e3573d"/><polygon points="50,82 42,50 50,56 58,50" fill="#f1e7cf"/></svg>ATLAS</div>
+        <span class="stage-pill" id="pill-stage">1차시 · 생존 경매</span>
+        <button class="sound-toggle" id="sound-toggle" title="소리 켜기/끄기">🔊</button>
+        <div class="coins-strip" id="auc-coins"></div>
+      </div>
+    </div>
+
+    <div class="wrap">
+      <div class="auc-head">
+        <div class="round"><small>보급 경매</small><span id="auc-round-label">라운드 1 / 12</span></div>
+        <div class="remain">남은 보급 상자<b id="auc-remain">12</b></div>
+      </div>
+
+      <div class="auc-stage">
+        <!-- 미스터리 카드 -->
+        <div class="mystery">
+          <div class="mcard" id="mcard">
+            <div class="mface front">
+              <div class="m-cat-mark" id="m-mark">상자 01</div>
+              <div class="m-cat-emblem" id="m-emblem">📦</div>
+              <div class="m-cat-label" id="m-cat-label">정체불명의 보급</div>
+              <div class="m-cat-tag" id="m-cat-tag">봉인된 상자 · 내용물 비공개</div>
+            </div>
+            <div class="mface back">
+              <div class="m-rev-icon" id="m-rev-icon">📦</div>
+              <div class="m-rev-name" id="m-rev-name">아이템</div>
+              <div class="m-rev-cat" id="m-rev-cat">분류</div>
+              <div class="m-rev-desc" id="m-rev-desc">설명</div>
+              <div class="m-rev-winner" id="m-rev-winner">낙찰</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 진행 패널 -->
+        <div class="auc-panel" id="auc-panel"><!-- JS로 단계별 렌더 --></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== 시뮬레이션 화면 ===================== -->
+  <section class="screen" id="screen-sim">
+    <div class="topbar">
+      <div class="topbar-inner">
+        <div class="brand"><svg class="mk" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#e8a13a" stroke-width="6"/><polygon points="50,18 58,50 50,44 42,50" fill="#e3573d"/><polygon points="50,82 42,50 50,56 58,50" fill="#f1e7cf"/></svg>ATLAS</div>
+        <span class="stage-pill" id="pill-stage-sim">2차시 · 생존 시뮬레이션</span>
+        <button class="sound-toggle" id="sound-toggle-2" title="소리 켜기/끄기">🔊</button>
+        <div class="coins-strip" id="sim-coins"></div>
+      </div>
+    </div>
+    <div class="wrap" id="sim-body"><!-- JS로 렌더 --></div>
+  </section>
+
+  <!-- ===================== 엔딩 화면 ===================== -->
+  <section class="screen" id="screen-ending">
+    <div class="wrap" id="ending-body"><!-- JS로 렌더 --></div>
+  </section>
+
+</div>
+
+<!-- 인벤토리 팝오버 -->
+<div class="inv-pop" id="inv-pop">
+  <div class="inv-card" id="inv-card"></div>
+</div>
+
+<script>
+/* ============================================================
+   PROJECT ATLAS — 게임 로직
+   ============================================================ */
+
+/* ---------- 아이템 마스터 (무인도에 있을 법한 현실 물자) ---------- */
+const CATS = {
+  water:  {label:'수분 확보', emblem:'💧', tag:'생존에 꼭 필요한 식수원'},
+  food:   {label:'식량 확보', emblem:'🍖', tag:'배를 채울 먹거리'},
+  warmth: {label:'체온 유지', emblem:'🔥', tag:'추위와 비바람 대비'},
+  signal: {label:'구조 신호', emblem:'📡', tag:'구조대를 부르는 수단'},
+  tool:   {label:'장비·도구', emblem:'🛠️', tag:'다른 물자와 조합 시 강력'}
+};
+
+const ITEMS = [
+  // 수분
+  {id:'filter', name:'휴대용 정수 필터', icon:'🚰', cat:'water', tags:['water'],
+   desc:'흙탕물도 깨끗한 식수로 바꿔줍니다. 매일 안정적인 물 공급.'},
+  {id:'raincatch', name:'빗물 수집 천막', icon:'⛺', cat:'water', tags:['water','rain'],
+   desc:'폭우가 쏟아질 때 진가를 발휘! 비를 통째로 식수로 모읍니다.'},
+  {id:'tank', name:'대형 저수 물탱크', icon:'🛢️', cat:'water', tags:['water'],
+   desc:'한 번에 많은 물을 비축. 가뭄에도 든든합니다.'},
+  // 식량
+  {id:'fishing', name:'원양 낚시 도구함', icon:'🎣', cat:'food', tags:['food','fish'],
+   desc:'바다에서 매일 신선한 물고기를. 칼이 있으면 손질이 쉬워집니다.'},
+  {id:'cans', name:'비상 통조림 상자', icon:'🥫', cat:'food', tags:['food'],
+   desc:'당장 먹을 수 있는 든든한 비축 식량.'},
+  {id:'snare', name:'사냥용 올무 세트', icon:'🪤', cat:'food', tags:['food','trap'],
+   desc:'숲속 작은 동물을 잡습니다. 칼과 함께면 사냥 성공률이 크게 올라갑니다.'},
+  // 체온
+  {id:'tent', name:'방수 보온 텐트', icon:'🏕️', cat:'warmth', tags:['warmth','shelter'],
+   desc:'비바람과 추위를 막는 안전한 보금자리.'},
+  {id:'bag', name:'군용 보온 침낭', icon:'🛏️', cat:'warmth', tags:['warmth'],
+   desc:'밤의 추위로부터 체온을 지킵니다.'},
+  {id:'fire', name:'방수 파이어스타터', icon:'🔥', cat:'warmth', tags:['warmth','fire'],
+   desc:'젖어도 불을 피웁니다. 칼과 조합하면 든든한 모닥불이 됩니다.'},
+  // 구조 신호
+  {id:'flare', name:'비상 조명탄', icon:'🧨', cat:'signal', tags:['signal','flare'],
+   desc:'밤하늘을 환히 밝혀 구조선의 눈길을 끕니다.'},
+  {id:'mirror', name:'신호 반사경', icon:'🪞', cat:'signal', tags:['signal','mirror'],
+   desc:'햇빛을 반사해 멀리까지 신호를 보냅니다. 조명탄과 함께면 강력!'},
+  {id:'radio', name:'위성 비상 무전기', icon:'📻', cat:'signal', tags:['signal','radio'], rare:true,
+   desc:'구조대와 직접 교신! 단 하나로 구조 확률을 끌어올리는 희귀 장비.'},
+  // 도구
+  {id:'kit', name:'응급 구급상자', icon:'🩹', cat:'tool', tags:['medical'],
+   desc:'부상과 질병에 대비하는 필수 도구. 위기의 날에 빛을 봅니다.'},
+  {id:'knife', name:'다용도 생존 칼', icon:'🔪', cat:'tool', tags:['knife'],
+   desc:'그 자체로도 유용하지만, 다른 도구와 만나면 위력이 배가됩니다.'},
+  {id:'scope', name:'고성능 망원경', icon:'🔭', cat:'tool', tags:['scout'],
+   desc:'수평선 너머의 배를 가장 먼저 발견. 구조 신호의 적중률을 높입니다.'},
+  {id:'torch', name:'방수 손전등', icon:'🔦', cat:'tool', tags:['light'],
+   desc:'어두운 밤 길을 밝히고, 작게나마 신호를 보탭니다.'}
+];
+
+const GROUP_THEMES = [
+  {emo:'🐬', name:'돌고래 탐험대', color:'#46c2cf'},
+  {emo:'🦀', name:'붉은게 탐험대', color:'#e3573d'},
+  {emo:'🐢', name:'바다거북 탐험대', color:'#54d699'},
+  {emo:'🦅', name:'물수리 탐험대', color:'#e8a13a'},
+  {emo:'🐙', name:'문어 탐험대', color:'#a779e0'},
+  {emo:'🦈', name:'백상아리 탐험대', color:'#5b8def'},
+  {emo:'🦩', name:'홍학 탐험대', color:'#ef79b0'},
+  {emo:'🐠', name:'줄돔 탐험대', color:'#f0913a'}
+];
+
+/* ---------- 상태 ---------- */
+const SAVE_KEY = 'atlas_survival_v1';
+let S = null;
+
+function defaultSettings(){
+  return {groups:4, coins:1000, items:12, timer:60, sound:true,
+    names:GROUP_THEMES.map(t=>t.name)};
+}
+
+function loadState(){
+  try{const raw=localStorage.getItem(SAVE_KEY); if(raw) return JSON.parse(raw);}catch(e){}
+  return null;
+}
+function saveState(){ try{localStorage.setItem(SAVE_KEY, JSON.stringify(S));}catch(e){} }
+
+/* ---------- 사운드 (WebAudio, 오프라인) ---------- */
+let actx=null;
+function ensureAudio(){ if(!actx){ try{actx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } }
+function tone(freq,dur,type='sine',vol=.18,when=0){
+  if(!S||!S.settings.sound||!actx) return;
+  const t=actx.currentTime+when;
+  const o=actx.createOscillator(), g=actx.createGain();
+  o.type=type; o.frequency.value=freq;
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.02);
+  g.gain.exponentialRampToValueAtTime(.0008,t+dur);
+  o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t+dur+.02);
+}
+const SFX={
+  tick(){tone(880,.06,'square',.08);},
+  go(){tone(523,.12,'triangle');tone(784,.18,'triangle',.16,.1);},
+  win(){[523,659,784,1047].forEach((f,i)=>tone(f,.22,'triangle',.16,i*.09));},
+  lost(){tone(196,.4,'sawtooth',.18);tone(150,.5,'sawtooth',.14,.05);},
+  reveal(){tone(660,.1,'sine',.14);tone(990,.16,'sine',.14,.08);},
+  day(){tone(330,.2,'sine',.12);tone(440,.2,'sine',.12,.12);},
+  good(){tone(660,.14,'triangle',.14);tone(880,.18,'triangle',.14,.1);},
+  bad(){tone(220,.3,'sawtooth',.13);},
+  fanfare(){[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.17,i*.12));}
+};
+
+/* ---------- 화면 전환 ---------- */
+function show(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* ============================================================
+   설정 화면 렌더
+   ============================================================ */
+function buildSeg(containerId, values, current, fmt, onPick){
+  const c=document.getElementById(containerId); c.innerHTML='';
+  values.forEach(v=>{
+    const b=document.createElement('button');
+    b.textContent=fmt?fmt(v):v;
+    if(v===current) b.classList.add('on');
+    b.onclick=()=>{ c.querySelectorAll('button').forEach(x=>x.classList.remove('on')); b.classList.add('on'); onPick(v); };
+    c.appendChild(b);
+  });
+}
+function renderSetup(){
+  const st=S.settings;
+  buildSeg('seg-groups',[2,3,4,5,6,7,8],st.groups,v=>v+'모둠',v=>{st.groups=v;saveState();renderGroupNames();});
+  buildSeg('seg-coins',[600,800,1000,1200,1500],st.coins,v=>v.toLocaleString()+'코인',v=>{st.coins=v;saveState();});
+  buildSeg('seg-items',[8,10,12,14,16],st.items,v=>v+'개',v=>{st.items=v;saveState();});
+  buildSeg('seg-timer',[30,45,60,90],st.timer,v=>v+'초',v=>{st.timer=v;saveState();});
+  renderGroupNames();
+}
+function renderGroupNames(){
+  const c=document.getElementById('group-names'); c.innerHTML='';
+  for(let i=0;i<S.settings.groups;i++){
+    const t=GROUP_THEMES[i];
+    const row=document.createElement('div'); row.className='gn-row';
+    row.innerHTML=`<span class="dot" style="background:${t.color}"></span><span class="emo">${t.emo}</span>`;
+    const inp=document.createElement('input'); inp.value=S.settings.names[i]||t.name; inp.maxLength=12;
+    inp.oninput=()=>{S.settings.names[i]=inp.value;saveState();};
+    row.appendChild(inp); c.appendChild(row);
+  }
+}
+
+/* ============================================================
+   게임 시작 → 경매 셋업
+   ============================================================ */
+function pickAuctionItems(count){
+  const pool=[...ITEMS];
+  // 셔플
+  for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
+  const chosen=[];
+  const ensure=['water','food','warmth','signal']; // 핵심 카테고리 최소 1개씩 보장
+  ensure.forEach(cat=>{ const it=pool.find(p=>p.cat===cat&&!chosen.includes(p)); if(it&&chosen.length<count) chosen.push(it); });
+  for(const it of pool){ if(chosen.length>=count)break; if(!chosen.includes(it)) chosen.push(it); }
+  // 출제 순서 셔플
+  for(let i=chosen.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[chosen[i],chosen[j]]=[chosen[j],chosen[i]];}
+  return chosen.slice(0,count).map(it=>it.id);
+}
+
+function startGame(){
+  const st=S.settings;
+  const groups=[];
+  for(let i=0;i<st.groups;i++){
+    const t=GROUP_THEMES[i];
+    groups.push({id:i, name:(st.names[i]||t.name), emo:t.emo, color:t.color, coins:st.coins, items:[]});
+  }
+  S.groups=groups;
+  S.auction={items:pickAuctionItems(st.items), round:0, phase:'ready', result:null, snapshot:null};
+  S.sim={day:0, revealed:false, results:null};
+  S.ending=null;
+  S.screen='auction';
+  saveState();
+  show('auction');
+  renderAuction();
+}
+
+/* ============================================================
+   상단 코인 스트립 + 인벤토리 팝오버
+   ============================================================ */
+function renderCoinStrip(containerId){
+  const c=document.getElementById(containerId); if(!c) return; c.innerHTML='';
+  S.groups.forEach(g=>{
+    const chip=document.createElement('div'); chip.className='coin-chip'; chip.title='획득 물품 보기';
+    chip.innerHTML=`<span class="dot" style="background:${g.color}"></span>
+      <span class="emo">${g.emo}</span>
+      <span class="coins"><span class="ic">◈</span>${g.coins.toLocaleString()}</span>
+      <span class="cnt">·${g.items.length}개</span>`;
+    chip.onclick=()=>openInventory(g.id);
+    c.appendChild(chip);
+  });
+}
+function openInventory(gid){
+  const g=S.groups[gid];
+  const card=document.getElementById('inv-card');
+  let html=`<h3><span style="font-size:1.2em">${g.emo}</span> ${g.name}</h3>
+    <div class="meta">남은 코인 <span style="color:var(--brass-light)">◈${g.coins.toLocaleString()}</span> · 보유 물품 ${g.items.length}개</div>`;
+  if(g.items.length===0){
+    html+=`<div class="inv-empty">아직 확보한 물자가 없습니다.<br>경매에서 보급 상자를 차지해 보세요!</div>`;
+  }else{
+    html+='<div class="inv-list">';
+    g.items.forEach(id=>{const it=ITEMS.find(x=>x.id===id);
+      html+=`<div class="inv-item"><span class="ii">${it.icon}</span>
+        <div><div class="it">${it.name}${it.rare?' ✨':''}</div><div class="id">${it.desc}</div></div>
+        <span class="tag">${CATS[it.cat].emblem} ${CATS[it.cat].label}</span></div>`;});
+    html+='</div>';
+  }
+  html+=`<div style="text-align:center;margin-top:20px"><button class="btn btn-ghost btn-md" onclick="closeInventory()">닫기</button></div>`;
+  card.innerHTML=html;
+  document.getElementById('inv-pop').classList.add('show');
+}
+function closeInventory(){ document.getElementById('inv-pop').classList.remove('show'); }
+document.getElementById('inv-pop').onclick=(e)=>{ if(e.target.id==='inv-pop') closeInventory(); };
+
+/* ============================================================
+   경매 화면
+   ============================================================ */
+let timerId=null, bidAmount=0, selectedTimer=0;
+
+function renderAuction(){
+  const a=S.auction;
+  renderCoinStrip('auc-coins');
+  // 전 라운드 종료 체크
+  if(a.round>=a.items.length){ goToSimIntro(); return; }
+  const total=a.items.length;
+  document.getElementById('auc-round-label').textContent=`라운드 ${a.round+1} / ${total}`;
+  document.getElementById('auc-remain').textContent=(total-a.round);
+
+  const it=ITEMS.find(x=>x.id===a.items[a.round]);
+  const cat=CATS[it.cat];
+  // 카드 앞면(카테고리만)
+  document.getElementById('mcard').classList.remove('flipped');
+  document.getElementById('m-mark').textContent='상자 '+String(a.round+1).padStart(2,'0');
+  document.getElementById('m-emblem').textContent=cat.emblem;
+  document.getElementById('m-cat-label').textContent=cat.label;
+  document.getElementById('m-cat-tag').textContent=cat.tag;
+
+  renderAuctionPanel('ready');
+}
+
+function renderAuctionPanel(phase){
+  const p=document.getElementById('auc-panel');
+  const st=S.settings;
+  if(phase==='ready'){
+    p.innerHTML=`
+      <div class="timer-box">
+        <div class="timer-label">모둠 토의 & 입찰</div>
+        <div class="timer-num" id="t-num">${fmtTime(st.timer)}</div>
+        <div class="timer-bar"><div class="timer-fill" id="t-fill"></div></div>
+      </div>
+      <div class="bid-hint">📋 <b>진행 방법</b><br>
+        ① 아래 <b>타이머 시작</b>을 누르면 ${st.timer}초 토의가 시작됩니다.<br>
+        ② 시간 종료 후 모든 모둠이 <b>화이트보드를 동시에 공개</b>합니다.<br>
+        ③ 최고가를 부른 모둠을 골라 낙찰하세요. (동점이면 물품 유실!)</div>
+      <div class="timer-actions">
+        <button class="btn btn-brass btn-xl" id="btn-timer-start">⏱️ ${st.timer}초 타이머 시작</button>
+        <button class="btn btn-ghost btn-md" id="btn-skip-timer">타이머 없이 바로 낙찰 →</button>
+      </div>`;
+    document.getElementById('btn-timer-start').onclick=()=>{ensureAudio();startTimer();};
+    document.getElementById('btn-skip-timer').onclick=()=>{ensureAudio();renderAuctionPanel('resolve');};
+  }
+  else if(phase==='running'){
+    p.innerHTML=`
+      <div class="timer-box">
+        <div class="timer-label">토의 중… 입찰가를 정하세요!</div>
+        <div class="timer-num" id="t-num">${fmtTime(selectedTimer)}</div>
+        <div class="timer-bar"><div class="timer-fill" id="t-fill"></div></div>
+      </div>
+      <div class="bid-hint">✍️ 모둠 화이트보드에 <b>입찰 코인</b>을 적는 중입니다. 보유 코인을 넘지 않게!</div>
+      <div class="timer-actions">
+        <button class="btn btn-coral btn-lg" id="btn-stop-timer">⏹️ 토의 조기 종료 → 낙찰</button>
+      </div>`;
+    document.getElementById('btn-stop-timer').onclick=()=>{stopTimer();renderAuctionPanel('resolve');};
+  }
+  else if(phase==='resolve'){
+    bidAmount=0;
+    p.innerHTML=`
+      <div class="resolve-title">📣 입찰 공개!</div>
+      <div class="resolve-sub">최고가를 부른 모둠과 금액을 입력하세요</div>
+      <div class="bid-amount">
+        <div class="lbl">낙찰 금액</div>
+        <div class="val" id="bid-val"><span class="ic">◈</span><span id="bid-num">0</span></div>
+      </div>
+      <div class="chips">
+        <button class="btn btn-ghost btn-md" data-add="10">+10</button>
+        <button class="btn btn-ghost btn-md" data-add="50">+50</button>
+        <button class="btn btn-ghost btn-md" data-add="100">+100</button>
+        <button class="btn btn-ghost btn-md" data-add="200">+200</button>
+        <button class="btn btn-ghost btn-md" data-add="500">+500</button>
+        <button class="btn btn-ghost btn-md" id="bid-clear">초기화</button>
+      </div>
+      <div class="warnline" id="bid-warn"></div>
+      <div class="award-q">🏆 어느 모둠이 낙찰했나요?</div>
+      <div class="award-grid" id="award-grid"></div>
+      <div class="special-row">
+        <button class="btn btn-coral btn-md" id="btn-tie">💥 동점 (물품 유실)</button>
+        <button class="btn btn-ghost btn-md" id="btn-noone">🚫 유찰 (입찰 없음)</button>
+      </div>`;
+    p.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{bidAmount+=parseInt(b.dataset.add);updateBid();});
+    document.getElementById('bid-clear').onclick=()=>{bidAmount=0;updateBid();};
+    document.getElementById('btn-tie').onclick=()=>resolveAuction({tie:true});
+    document.getElementById('btn-noone').onclick=()=>resolveAuction({noone:true});
+    renderAwardGrid();
+    updateBid();
+  }
+  else if(phase==='revealed'){
+    const r=S.auction.result;
+    let inner='';
+    if(r.tie){
+      inner=`<div style="text-align:center">
+        <div style="font-size:clamp(40px,8vw,80px);animation:tpulse .5s ease 3">💥</div>
+        <div class="resolve-title" style="color:var(--coral)">물품 유실!</div>
+        <div class="day-story" style="margin-top:14px">두 탐험대가 동시에 확보를 시도하다 물품이 훼손되어 사용할 수 없게 되었습니다.
+        누구도 얻지 못했고, <b>코인은 차감되지 않습니다.</b></div></div>`;
+    }else if(r.noone){
+      inner=`<div style="text-align:center">
+        <div style="font-size:clamp(40px,8vw,80px)">🌊</div>
+        <div class="resolve-title">유찰</div>
+        <div class="day-story" style="margin-top:14px">아무도 손을 들지 않아 이 상자는 파도에 휩쓸려 떠내려갔습니다.</div></div>`;
+    }else{
+      const g=S.groups[r.gid];
+      inner=`<div style="text-align:center">
+        <div class="resolve-title" style="color:var(--rescue)">낙찰 완료!</div>
+        <div class="day-story" style="margin-top:14px;font-weight:700">
+        <span style="font-size:1.4em">${g.emo}</span> <b style="color:${g.color}">${g.name}</b> 이(가)
+        <b style="color:var(--brass-light)">◈${r.amount.toLocaleString()}</b> 에 확보!</div></div>`;
+    }
+    p.innerHTML=`${inner}
+      <div class="post-actions">
+        <button class="btn btn-brass btn-xl" id="btn-next">${S.auction.round+1>=S.auction.items.length?'🏁 경매 종료 →':'다음 보급 상자 →'}</button>
+        <button class="btn btn-ghost btn-md" id="btn-undo">↩️ 직전 결과 되돌리기</button>
+      </div>`;
+    document.getElementById('btn-next').onclick=nextRound;
+    document.getElementById('btn-undo').onclick=undoLast;
+  }
+}
+
+function renderAwardGrid(){
+  const grid=document.getElementById('award-grid'); grid.innerHTML='';
+  S.groups.forEach(g=>{
+    const b=document.createElement('button'); b.className='award-btn';
+    b.style.background=`linear-gradient(160deg,${g.color},${shade(g.color,-30)})`;
+    b.innerHTML=`<span class="emo">${g.emo}</span><span class="nm">${g.name}</span><span class="cc">◈${g.coins.toLocaleString()}</span>`;
+    b.onclick=()=>resolveAuction({gid:g.id});
+    grid.appendChild(b);
+  });
+}
+function updateBid(){
+  const el=document.getElementById('bid-num'); if(el) el.textContent=bidAmount.toLocaleString();
+  const warn=document.getElementById('bid-warn'); if(warn) warn.textContent='';
+}
+
+function resolveAuction(opt){
+  // 스냅샷 (되돌리기용)
+  S.auction.snapshot=JSON.parse(JSON.stringify({groups:S.groups, round:S.auction.round}));
+  if(opt.tie){ S.auction.result={tie:true}; SFX.lost(); flipReveal(); }
+  else if(opt.noone){ S.auction.result={noone:true}; tone(220,.3,'sine',.1); flipReveal(); }
+  else{
+    const g=S.groups[opt.gid];
+    if(bidAmount<=0){ document.getElementById('bid-warn').textContent='⚠️ 낙찰 금액을 먼저 입력하세요'; return; }
+    if(bidAmount>g.coins){ document.getElementById('bid-warn').textContent=`⚠️ ${g.name}의 코인(◈${g.coins.toLocaleString()})을 초과했습니다`; return; }
+    g.coins-=bidAmount;
+    g.items.push(S.auction.items[S.auction.round]);
+    S.auction.result={gid:opt.gid, amount:bidAmount};
+    SFX.win(); flipReveal();
+  }
+  S.auction.phase='revealed';
+  saveState();
+  renderCoinStrip('auc-coins');
+}
+
+function flipReveal(){
+  const a=S.auction;
+  const it=ITEMS.find(x=>x.id===a.items[a.round]);
+  document.getElementById('m-rev-icon').textContent=it.icon;
+  document.getElementById('m-rev-name').textContent=it.name+(it.rare?' ✨':'');
+  document.getElementById('m-rev-cat').textContent=CATS[it.cat].emblem+' '+CATS[it.cat].label;
+  document.getElementById('m-rev-desc').textContent=it.desc;
+  const w=document.getElementById('m-rev-winner'); const r=a.result;
+  if(r.tie){ w.textContent='💥 유실됨'; w.style.background='var(--coral-deep)'; }
+  else if(r.noone){ w.textContent='🌊 유찰'; w.style.background='var(--mist-dim)'; }
+  else{ const g=S.groups[r.gid]; w.textContent=`${g.emo} ${g.name} 낙찰`; w.style.background=g.color; }
+  setTimeout(()=>{document.getElementById('mcard').classList.add('flipped'); SFX.reveal();},250);
+  renderAuctionPanel('revealed');
+}
+
+function nextRound(){
+  S.auction.round++; S.auction.phase='ready'; S.auction.result=null; S.auction.snapshot=null;
+  bidAmount=0; saveState();
+  if(S.auction.round>=S.auction.items.length){ goToSimIntro(); }
+  else renderAuction();
+}
+function undoLast(){
+  const snap=S.auction.snapshot; if(!snap) return;
+  S.groups=snap.groups; S.auction.round=snap.round; S.auction.phase='ready'; S.auction.result=null; S.auction.snapshot=null;
+  saveState(); renderAuction();
+}
+
+/* ---------- 타이머 ---------- */
+function fmtTime(s){const m=Math.floor(s/60),ss=s%60;return m+':'+String(ss).padStart(2,'0');}
+function startTimer(){
+  selectedTimer=S.settings.timer;
+  S.auction.phase='running';
+  renderAuctionPanel('running');
+  SFX.go();
+  const total=S.settings.timer;
+  const numEl=()=>document.getElementById('t-num');
+  const fillEl=()=>document.getElementById('t-fill');
+  updateTimerUI(selectedTimer,total);
+  clearInterval(timerId);
+  timerId=setInterval(()=>{
+    selectedTimer--;
+    updateTimerUI(selectedTimer,total);
+    if(selectedTimer<=10&&selectedTimer>0) SFX.tick();
+    if(selectedTimer<=0){ stopTimer(); SFX.go(); renderAuctionPanel('resolve'); }
+  },1000);
+}
+function updateTimerUI(s,total){
+  const numEl=document.getElementById('t-num'); const fillEl=document.getElementById('t-fill');
+  if(numEl){ numEl.textContent=fmtTime(Math.max(0,s)); numEl.classList.toggle('warn',s<=10); }
+  if(fillEl){ fillEl.style.width=(Math.max(0,s)/total*100)+'%'; fillEl.classList.toggle('warn',s<=10); }
+}
+function stopTimer(){ clearInterval(timerId); timerId=null; }
+
+/* color helper */
+function shade(hex,amt){
+  let c=hex.replace('#',''); if(c.length===3)c=c.split('').map(x=>x+x).join('');
+  let r=parseInt(c.slice(0,2),16)+amt, g=parseInt(c.slice(2,4),16)+amt, b=parseInt(c.slice(4,6),16)+amt;
+  r=Math.max(0,Math.min(255,r));g=Math.max(0,Math.min(255,g));b=Math.max(0,Math.min(255,b));
+  return '#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+
+/* ============================================================
+   생존 시뮬레이션
+   ============================================================ */
+const DAYS=[
+  {n:1, title:'표류 첫날 · 식수 확보', emoji:'🌅',
+   story:'무인도에 표류한 첫 아침. 짠 바닷바람에 목이 타들어 갑니다. 마실 물을 구할 수 있을까요?',
+   need:'water'},
+  {n:2, title:'몰아치는 폭우', emoji:'⛈️',
+   story:'밤하늘이 갈라지며 거센 폭우가 쏟아집니다. 비를 피할 곳은 있는지 — 어쩌면 이 비가 기회가 될지도 모릅니다.',
+   need:'rain'},
+  {n:3, title:'뜻밖의 부상', emoji:'🩹',
+   story:'바위를 오르던 대원이 미끄러져 크게 다쳤습니다! 빠른 응급처치가 필요합니다.',
+   need:'medical'},
+  {n:4, title:'바닥난 식량', emoji:'🍂',
+   story:'챙겨둔 먹거리가 모두 떨어졌습니다. 직접 식량을 구하지 못하면 모두가 굶주리게 됩니다.',
+   need:'food'},
+  {n:5, title:'운명의 구조 신호', emoji:'🚢',
+   story:'수평선 너머로 구조선의 불빛이 스칩니다! 지금이 마지막 기회 — 우리의 위치를 알릴 수 있을까요?',
+   need:'signal'}
+];
+
+function has(g,tag){ return g.items.some(id=>{const it=ITEMS.find(x=>x.id===id);return it.tags.includes(tag);}); }
+function hasItem(g,id){ return g.items.includes(id); }
+
+function evalDay(g, dayIndex){
+  // returns {status:'great'|'good'|'bad', text, score, syn}
+  switch(dayIndex){
+    case 0:{ // 식수
+      if(has(g,'water')) return {status:'good',text:'깨끗한 물을 확보해 갈증을 달래고 활기를 되찾았습니다.',score:20};
+      return {status:'bad',text:'마실 물을 찾지 못해 메마른 입술로 하루를 버텼습니다.',score:-25};
+    }
+    case 1:{ // 폭우
+      if(has(g,'rain')) return {status:'great',text:'빗물 수집 천막이 폭우를 통째로 식수로! 당분간 물 걱정이 사라졌습니다.',score:28,syn:'💧 빗물 수집 천막 × 폭우'};
+      if(has(g,'shelter')) return {status:'good',text:'방수 텐트 안에서 비바람을 피하며 안전하게 밤을 넘겼습니다.',score:16};
+      if(has(g,'warmth')) return {status:'good',text:'보온 장비로 떨리는 몸을 데우며 폭우를 견뎌냈습니다.',score:8};
+      return {status:'bad',text:'몸을 피할 곳도 데울 것도 없어 비에 흠뻑 젖은 채 떨었습니다.',score:-20};
+    }
+    case 2:{ // 부상
+      if(has(g,'medical')) return {status:'good',text:'구급상자로 신속히 처치해 큰 위기를 깔끔하게 넘겼습니다.',score:20};
+      if(hasItem(g,'knife')) return {status:'bad',text:'변변한 약품 없이 칼로 응급처치를 시도하며 힘겹게 버텼습니다.',score:-8};
+      return {status:'bad',text:'치료 도구가 전혀 없어 다친 대원을 지켜보며 발만 굴렀습니다.',score:-18};
+    }
+    case 3:{ // 식량
+      const knife=hasItem(g,'knife');
+      if(has(g,'fish')&&knife) return {status:'great',text:'낚시 도구와 칼의 환상 조합! 잡은 물고기를 손질해 푸짐하게 배를 채웠습니다.',score:30,syn:'🍖 낚시 도구 × 다용도 칼'};
+      if(has(g,'trap')&&knife) return {status:'great',text:'올무와 칼의 조합으로 사냥에 성공! 든든한 식사를 마련했습니다.',score:30,syn:'🍖 올무 × 다용도 칼'};
+      if(has(g,'food')) return {status:'good',text:'준비해 둔 식량으로 무사히 끼니를 해결했습니다.',score:20};
+      return {status:'bad',text:'먹을 것을 구하지 못해 허기진 배를 움켜쥐고 하루를 견뎠습니다.',score:-25};
+    }
+    case 4:{ // 구조 신호
+      if(hasItem(g,'radio')) return {status:'great',text:'위성 무전기로 구조대와 직접 교신! 정확한 위치를 전달했습니다.',score:42,syn:'📡 위성 무전기 — 직접 교신'};
+      if(hasItem(g,'flare')&&hasItem(g,'mirror')) return {status:'great',text:'조명탄과 반사경을 함께 쏘아 올려 구조선의 눈길을 단번에 사로잡았습니다.',score:34,syn:'📡 조명탄 × 반사경'};
+      const sigOne=has(g,'signal'); const scope=hasItem(g,'scope');
+      if(sigOne&&scope) return {status:'great',text:'망원경으로 구조선을 먼저 발견하고 신호 장비로 정확히 신호를 보냈습니다.',score:30,syn:'🔭 망원경 × 구조 신호'};
+      if(sigOne) return {status:'good',text:'가진 신호 장비로 힘껏 신호를 보냈습니다. 닿았기를 바랍니다.',score:18};
+      if(scope) return {status:'bad',text:'망원경으로 구조선을 보았지만, 신호를 보낼 장비가 없어 발만 동동 굴렀습니다.',score:4};
+      if(hasItem(g,'torch')) return {status:'bad',text:'손전등을 흔들어 보았지만 빛이 너무 약해 닿지 못했습니다.',score:4};
+      return {status:'bad',text:'구조선을 향해 외쳤지만, 우리의 존재를 알릴 방법이 없었습니다.',score:0};
+    }
+  }
+}
+
+function goToSimIntro(){
+  stopTimer();
+  S.screen='sim'; S.sim={day:0, revealed:false, results:null}; saveState();
+  show('sim'); renderSimIntro();
+}
+function renderSimIntro(){
+  renderCoinStrip('sim-coins');
+  const body=document.getElementById('sim-body');
+  body.innerHTML=`
+    <div class="sim-intro">
+      <div class="eyebrow">2차시 · 생존의 5일</div>
+      <h2>경매는 끝났다.<br>이제 살아남을 시간.</h2>
+      <p>지난 시간 확보한 물자가 운명을 가릅니다. 닷새 동안 닥쳐올 위기를 이겨내고
+      <b style="color:var(--brass-light)">구조 신호</b>를 보내야 합니다.</p>
+      <div class="need">
+        <div class="need-chip">🍖 식량 확보</div>
+        <div class="need-chip">💧 수분 확보</div>
+        <div class="need-chip">🔥 체온 유지</div>
+      </div>
+      <p style="font-size:clamp(14px,1.5vw,18px);color:var(--mist)">세 가지를 <b>모두</b> 갖춰야 끝까지 버틸 수 있습니다.
+      하나라도 빠지면… 위험합니다.</p>
+      <button class="btn btn-rescue btn-xl" id="btn-sim-begin">🏝️ 1일차 시작</button>
+    </div>`;
+  document.getElementById('btn-sim-begin').onclick=()=>{ensureAudio();S.sim.started=true;saveState();renderSimDay();};
+}
+
+function renderSimDay(){
+  renderCoinStrip('sim-coins');
+  const d=DAYS[S.sim.day];
+  SFX.day();
+  const body=document.getElementById('sim-body');
+  let dots='';
+  for(let i=0;i<DAYS.length;i++){ dots+=`<div class="dp ${i<S.sim.day?'done':i===S.sim.day?'cur':''}"></div>`; }
+  body.innerHTML=`
+    <div class="day-progress">${dots}</div>
+    <div class="day-head">
+      <div class="daynum">DAY ${d.n} / 5</div>
+      <div class="dayttl">${d.title}</div>
+    </div>
+    <div class="day-emoji">${d.emoji}</div>
+    <div class="day-story">${d.story}</div>
+    <div class="sim-actions" id="sim-act">
+      <button class="btn btn-brass btn-xl" id="btn-reveal">🔍 각 모둠의 결과 확인</button>
+    </div>
+    <div id="sim-results"></div>`;
+  document.getElementById('btn-reveal').onclick=revealDayResults;
+}
+
+function revealDayResults(){
+  const di=S.sim.day;
+  const wrap=document.getElementById('sim-results');
+  let html='<div class="results-grid">';
+  let anyGood=false,anyBad=false;
+  S.groups.forEach((g,i)=>{
+    const r=evalDay(g,di);
+    if(r.status==='bad')anyBad=true; else anyGood=true;
+    const cls=r.status==='great'?'res-great':r.status==='good'?'res-good':'res-bad';
+    const badge=r.status==='great'?'🌟':r.status==='good'?'✅':'⚠️';
+    html+=`<div class="res-card ${cls}" style="animation-delay:${i*.08}s">
+      <div class="rc-head"><span class="emo">${g.emo}</span>${g.name}<span class="rc-badge">${badge}</span></div>
+      <div class="rc-text">${r.text}</div>
+      ${r.syn?`<div class="rc-syn">⚡ 시너지 발동 — ${r.syn}</div>`:''}
+    </div>`;
+  });
+  html+='</div>';
+  const last=(di>=DAYS.length-1);
+  html+=`<div class="sim-actions">
+    <button class="btn btn-rescue btn-xl" id="btn-next-day">${last?'🏆 최종 결과 보기 →':'다음 날로 →'}</button>
+  </div>`;
+  wrap.innerHTML=html;
+  document.getElementById('sim-act').style.display='none';
+  if(anyGood)SFX.good(); else SFX.bad();
+  saveState();
+  document.getElementById('btn-next-day').onclick=()=>{
+    if(last){ computeEnding(); }
+    else{ S.sim.day++; saveState(); window.scrollTo({top:0,behavior:'smooth'}); renderSimDay(); }
+  };
+}
+
+/* ============================================================
+   엔딩 계산
+   ============================================================ */
+function signalLevel(g){
+  if(hasItem(g,'radio')) return 3;
+  if(hasItem(g,'flare')&&hasItem(g,'mirror')) return 3;
+  if(has(g,'signal')&&hasItem(g,'scope')) return 2;
+  if(has(g,'signal')) return 1;
+  return 0;
+}
+function essentialsCheck(g){
+  return {
+    food:has(g,'food'), water:has(g,'water'), warmth:has(g,'warmth'),
+    get all(){return this.food&&this.water&&this.warmth;}
+  };
+}
+function synergyList(g){
+  const out=[];
+  if(has(g,'rain')) out.push('💧 빗물 천막(폭우 특효)');
+  if(hasItem(g,'knife')&&(has(g,'fish')||has(g,'trap'))) out.push('🍖 칼 × 사냥/낚시');
+  if(hasItem(g,'knife')&&has(g,'fire')) out.push('🔥 칼 × 파이어스타터');
+  if(hasItem(g,'flare')&&hasItem(g,'mirror')) out.push('📡 조명탄 × 반사경');
+  if(has(g,'signal')&&hasItem(g,'scope')) out.push('🔭 망원경 × 신호');
+  if(hasItem(g,'radio')) out.push('📻 위성 무전기(희귀)');
+  return out;
+}
+
+function computeEnding(){
+  const results=S.groups.map(g=>{
+    const ess=essentialsCheck(g);
+    const sig=signalLevel(g);
+    let type;
+    if(ess.all && sig>=2) type='rescue';
+    else if(ess.all) type='survive';
+    else type='missing';
+    const coinBonus=Math.floor(g.coins/100);
+    const endBonus=type==='rescue'?100:type==='survive'?50:0;
+    const itemBonus=g.items.length*3;
+    let dayScore=0; for(let i=0;i<DAYS.length;i++){ dayScore+=evalDay(g,i).score; }
+    const score=Math.max(0,dayScore)+endBonus+coinBonus+itemBonus;
+    const missing=[];
+    if(!ess.food)missing.push('🍖 식량');
+    if(!ess.water)missing.push('💧 수분');
+    if(!ess.warmth)missing.push('🔥 체온');
+    return {g, type, score, missing, sig, syn:synergyList(g)};
+  });
+  results.sort((a,b)=>b.score-a.score);
+  S.ending=results.map(r=>({gid:r.g.id,type:r.type,score:r.score,missing:r.missing,sig:r.sig,syn:r.syn}));
+  S.screen='ending'; saveState();
+  show('ending'); renderEnding();
+}
+
+function renderEnding(){
+  const body=document.getElementById('ending-body');
+  const res=S.ending;
+  const anyRescue=res.some(r=>r.type==='rescue');
+  const champ=res[0];
+  const champG=S.groups[champ.gid];
+
+  const TYPE={
+    rescue:{cls:'rescue',badge:'🏆 구조 성공',
+      story:(g)=>`닷새째 밤, 구조선이 신호를 포착했습니다! ${g.emo} ${g.name} 전원이 무사히 구조되어 그리운 집으로 돌아갑니다. 침착한 판단이 모두를 살렸습니다.`},
+    survive:{cls:'survive',badge:'🏝️ 끈질긴 생존',
+      story:(g)=>`구조 신호는 끝내 닿지 못했지만, ${g.name}은(는) 필요한 모든 것을 갖추고 무인도에서 꿋꿋이 버텨냈습니다. 포기하지 않는 한, 다음 기회는 반드시 옵니다.`},
+    missing:{cls:'missing',badge:'🌫️ 안갯속으로',
+      story:(g)=>`부족한 물자 탓에 끝내 버티기 어려웠고, ${g.name}의 흔적은 짙은 안개 속으로 사라졌습니다. 무엇이 부족했는지 돌아볼 시간입니다.`}
+  };
+
+  let html=`
+    <div class="ending-hero">
+      <div class="eyebrow">최종 보고서 · 표류 5일의 결말</div>
+      <div class="eb">${anyRescue?'구조 신호, 응답하다':'다섯 밤이 지나고'}</div>
+      <p>각 탐험대의 선택이 만든 결말입니다. 점수가 높은 순서로 정렬했습니다.</p>
+    </div>
+    <div class="champ">
+      <div class="ct">👑 최고 점수 — ${champG.emo} ${champG.name}</div>
+      <div class="cs">탐험 점수 <b style="color:var(--brass-light)">${champ.score}점</b> · ${TYPE[champ.type].badge}</div>
+    </div>
+    <div class="end-grid">`;
+
+  res.forEach((r,idx)=>{
+    const g=S.groups[r.gid]; const t=TYPE[r.type];
+    const items=g.items.map(id=>{const it=ITEMS.find(x=>x.id===id);return `<span class="ei">${it.icon} ${it.name}</span>`;}).join('')||'<span class="ei">확보 물품 없음</span>';
+    html+=`<div class="end-card ${t.cls}" style="animation-delay:${idx*.1}s">
+      <div class="end-rank">${idx+1}위</div>
+      <div class="ec-grp"><span class="emo">${g.emo}</span>${g.name}</div>
+      <div class="end-badge ${t.cls}">${t.badge}</div>
+      <div class="ec-story">${t.story(g)}</div>
+      ${r.missing.length?`<div class="ec-missing">⚠️ 부족했던 생존 조건: ${r.missing.join(' · ')}<br><span style="font-weight:600;color:#ffe">“아, 그때 ${r.missing[0].replace(/[🍖💧🔥]/g,'').trim()} 상자를 살걸…”</span></div>`:''}
+      ${r.syn.length?`<div class="ec-syn">⚡ 발동한 조합: ${r.syn.join(' · ')}</div>`:''}
+      <div class="ec-items">${items}</div>
+      <div class="ec-score"><span class="lbl">최종 탐험 점수</span><span class="val">${r.score}점</span></div>
+    </div>`;
+  });
+  html+=`</div>
+    <div class="end-actions">
+      <button class="btn btn-brass btn-lg" id="btn-replay">🔄 같은 설정으로 다시</button>
+      <button class="btn btn-ghost btn-lg" id="btn-newsetup">⚙️ 설정 바꿔 새 게임</button>
+    </div>`;
+  body.innerHTML=html;
+
+  document.getElementById('btn-replay').onclick=()=>{ startGame(); };
+  document.getElementById('btn-newsetup').onclick=()=>{ S.screen='setup'; saveState(); show('setup'); renderSetup(); };
+
+  ensureAudio();
+  if(anyRescue){ SFX.fanfare(); launchConfetti(); }
+  else { SFX.day(); }
+}
+
+/* ---------- 컨페티 ---------- */
+function launchConfetti(){
+  const colors=['#e8a13a','#46c2cf','#54d699','#e3573d','#f6c873','#ffffff'];
+  for(let i=0;i<90;i++){
+    const c=document.createElement('div'); c.className='confetti';
+    c.style.left=Math.random()*100+'vw';
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.animation=`fall ${2.5+Math.random()*2.5}s linear ${Math.random()*1.5}s forwards`;
+    c.style.transform=`rotate(${Math.random()*360}deg)`;
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),6500);
+  }
+}
+
+/* ============================================================
+   사운드 토글 / 초기 부팅
+   ============================================================ */
+function bindSoundToggle(id){
+  const b=document.getElementById(id); if(!b)return;
+  const sync=()=>{b.textContent=S.settings.sound?'🔊':'🔇';};
+  b.onclick=()=>{ensureAudio();S.settings.sound=!S.settings.sound;saveState();
+    document.querySelectorAll('.sound-toggle').forEach(x=>x.textContent=S.settings.sound?'🔊':'🔇');
+    if(S.settings.sound)SFX.tick();};
+  sync();
+}
+
+function boot(){
+  const saved=loadState();
+  if(saved && saved.settings){
+    S=saved;
+    if(!S.settings.names) S.settings.names=GROUP_THEMES.map(t=>t.name);
+  } else {
+    S={settings:defaultSettings(), groups:[], auction:null, sim:null, ending:null, screen:'setup'};
+  }
+  ['sound-toggle','sound-toggle-2'].forEach(bindSoundToggle);
+  document.getElementById('btn-start-game').onclick=()=>{ensureAudio();startGame();};
+
+  // 저장된 진행 복원
+  if(S.screen==='auction' && S.auction){
+    show('auction');
+    if(S.auction.phase==='revealed' && S.auction.result){ renderAuction(); flipReveal(); }
+    else { S.auction.phase='ready'; renderAuction(); }
+  } else if(S.screen==='sim' && S.sim){
+    show('sim');
+    if(!S.sim.started) renderSimIntro(); else renderSimDay();
+  } else if(S.screen==='ending' && S.ending){
+    show('ending'); renderEnding();
+  } else {
+    show('setup'); renderSetup();
+  }
+}
+boot();
+</script>
+</body>
+</html>
